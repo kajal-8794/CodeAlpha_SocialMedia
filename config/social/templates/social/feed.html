@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Social Media Feed</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 0; }
+        nav { background: #1877f2; color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        nav a, nav button { color: white; text-decoration: none; margin-left: 15px; font-weight: bold; background: none; border: none; cursor: pointer; font-size: 15px; }
+        .container { max-width: 600px; margin: 20px auto; padding: 0 15px; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        textarea, input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; margin-bottom: 10px; }
+        .btn { background: #1877f2; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn:hover { background: #145db2; }
+        .meta { color: #65676b; font-size: 12px; margin-bottom: 10px; }
+        .like-btn { background: #e4e6eb; color: #050505; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 14px; display: inline-block; margin-top: 10px; }
+        .comments { margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px; }
+        .comment { background: #f0f2f5; padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <div style="font-size: 20px; font-weight: bold;">SocialApp</div>
+        <div>
+            {% if user.is_authenticated %}
+                <span>Hi, {{ user.username }}</span>
+                <form action="{% url 'logout' %}" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit">Logout</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+                <a href="{% url 'signup' %}">Sign Up</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <div class="container">
+        {% if user.is_authenticated %}
+        <div class="card">
+            <h3>Create a Post</h3>
+            <form method="post">
+                {% csrf_token %}
+                <textarea name="content" rows="3" placeholder="What's on your mind?" required></textarea>
+                <button type="submit" class="btn">Post</button>
+            </form>
+        </div>
+        {% else %}
+        <div class="card" style="text-align: center;">
+            <p><a href="{% url 'login' %}">Login</a> or <a href="{% url 'signup' %}">Sign Up</a> to create posts, like, and comment!</p>
+        </div>
+        {% endif %}
+
+        {% for post in posts %}
+        <div class="card">
+            <strong>@{{ post.author.username }}</strong>
+            <div class="meta">{{ post.created_at|date:"M d, Y H:i" }}</div>
+            <p>{{ post.content }}</p>
+
+            {% if user.is_authenticated %}
+                <a href="{% url 'toggle_like' post.id %}" class="like-btn">
+                    {% if user in post.likes.all %}❤️ Unlike{% else %}🤍 Like{% endif %} ({{ post.likes.count }})
+                </a>
+            {% else %}
+                <span class="like-btn">❤️ {{ post.likes.count }} Likes</span>
+            {% endif %}
+
+            <div class="comments">
+                <h4>Comments ({{ post.comments.count }})</h4>
+                {% for comment in post.comments.all %}
+                    <div class="comment">
+                        <strong>@{{ comment.author.username }}:</strong> {{ comment.text }}
+                    </div>
+                {% empty %}
+                    <p style="font-size: 13px; color: #65676b;">No comments yet.</p>
+                {% endfor %}
+
+                {% if user.is_authenticated %}
+                <form action="{% url 'add_comment' post.id %}" method="post" style="margin-top: 10px;">
+                    {% csrf_token %}
+                    <input type="text" name="text" placeholder="Write a comment..." required>
+                    <button type="submit" class="btn">Comment</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="card" style="text-align: center;">
+            <p>No posts yet. Be the first to share something!</p>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+</html>
